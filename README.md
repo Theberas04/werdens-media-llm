@@ -531,6 +531,26 @@ Instellingen gaan via env-variabelen vóór het commando: `CORES`, `MEMORY`, `DI
 met de gemeten cijfers; wil je een eigen keuze, zet dan `WMLM_MODEL_REPO` en
 `WMLM_MODEL_FILE`, of `SKIP_MODELS=1` om het downloaden over te slaan.
 
+## Bijwerken op Proxmox
+
+Deze regel haalt de nieuwste versie van `main` op en draait de inrichting opnieuw; je
+modellen en je documenten blijven staan:
+
+```bash
+CTID=105 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Theberas04/werdens-media-llm/main/deploy/proxmox/update-from-github.sh)"
+```
+
+Vervang `105` door het nummer van je container. Daarna controleren of alles draait:
+
+```bash
+CTID=105 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Theberas04/werdens-media-llm/main/deploy/proxmox/check-werdens-media-llm.sh)"
+```
+
+Of, als je de repo al in handen hebt: `bash deploy/proxmox/update-from-github.sh 105`
+en `bash deploy/proxmox/check-werdens-media-llm.sh 105`. De engine meldt zelf of er een
+nieuwere versie is (zie de update-link hierboven), dus je hoeft niet te gokken wanneer
+bijwerken zin heeft.
+
 ## API
 
 De server praat twee talen op dezelfde poort, zodat bestaande software zonder
