@@ -18144,8 +18144,98 @@ def _cat_eigen(doel: str, naam: str, argument: str = "") -> dict:
     return eerste
 
 
+def _cat_kaartkenmerk(sleutel: str, naam: str, argument: str = "") -> dict:
+    """Een kaartkenmerk van OpenStreetMap: wat het betekent en hoe vaak het voorkomt."""
+    bron = "taginfo.openstreetmap.org"
+    oms = str((CATALOGUS.get(naam) or {}).get("wat") or "")
+    adres = ("https://taginfo.openstreetmap.org/api/4/key/stats?key="
+             + urllib.parse.quote(sleutel))
+    waarden_adres = ("https://taginfo.openstreetmap.org/api/4/key/values?key="
+                     + urllib.parse.quote(sleutel) + "&sortname=count&sortorder=desc&rp=6")
+    try:
+        gegevens = _haal_json(adres, limiet=20)
+    except Exception as fout:
+        return {"naam": naam, "bron": bron, "tekst": "", "fout": f"{type(fout).__name__}: {fout}"}
+    per_soort = {str(rij.get("type")): rij for rij in (gegevens.get("data") or [])}
+    kern = per_soort.get("all") or {}
+    totaal = int(kern.get("count") or 0)
+    apart = int(kern.get("values") or 0)
+    tekst = (f"Kaartkenmerk '{sleutel}' uit OpenStreetMap: {totaal:,} objecten, "
+             f"met {apart:,} verschillende waarden.")
+    if oms and oms not in tekst:
+        tekst += f" {oms}."
+    try:
+        waarden = _haal_json(waarden_adres, limiet=20)
+        stukken = [f"{rij.get('value')} ({int(rij.get('count') or 0):,})"
+                   for rij in (waarden.get("data") or [])[:6]]
+        if stukken:
+            tekst += " Meest gebruikt: " + ", ".join(stukken) + "."
+    except Exception:
+        pass
+    nodes = int((per_soort.get("nodes") or {}).get("count") or 0)
+    wegen = int((per_soort.get("ways") or {}).get("count") or 0)
+    if nodes or wegen:
+        tekst += f" Waarvan {nodes:,} losse punten en {wegen:,} lijnen of vlakken."
+    return {"naam": naam, "bron": bron, "tekst": tekst}
+
+
+def _cat_bron(adres: str, naam: str, argument: str = "") -> dict:
+    """Een openbare bron opvragen en laten zien wat er terugkomt."""
+    oms = str((CATALOGUS.get(naam) or {}).get("wat") or "")
+    try:
+        ruw = _haal(adres, limiet=20)
+    except urllib.error.HTTPError as fout:
+        if fout.code in (401, 402, 403):
+            return {"naam": naam, "bron": adres, "tekst": "",
+                    "fout": (f"de bron {adres} vraagt een eigen sleutel (HTTP {fout.code}); "
+                             "vraag die aan bij de bron zelf")}
+        return {"naam": naam, "bron": adres, "tekst": "",
+                "fout": f"de bron antwoordde met HTTP {fout.code}"}
+    except Exception as fout:
+        return {"naam": naam, "bron": adres, "tekst": "", "fout": f"{type(fout).__name__}: {fout}"}
+    tekst = ruw[:20000].decode("utf-8", "replace").strip()
+    if tekst[:1] in ("{", "["):
+        try:
+            gegevens = json.loads(tekst)
+        except ValueError:
+            gegevens = None
+        if isinstance(gegevens, list):
+            stuk = f"een lijst met {len(gegevens)} onderdelen"
+            if gegevens:
+                stuk += ", bijvoorbeeld " + _kort(json.dumps(gegevens[0], ensure_ascii=False), 220)
+            tekst = f"De bron gaf JSON terug: {stuk}."
+        elif isinstance(gegevens, dict):
+            sleutels = ", ".join(str(s) for s in list(gegevens)[:12])
+            tekst = (f"De bron gaf JSON terug met de velden {sleutels}"
+                     f"{' en meer' if len(gegevens) > 12 else ''}.")
+        else:
+            tekst = "De bron gaf: " + _kort(tekst, 300)
+    else:
+        # Van een webpagina is de titel en de omschrijving het meest bruikbaar; de
+        # rest is vaak opmaak. Een blok dat niet wordt afgesloten (de pagina is
+        # afgekapt) moet ook weg, anders blijft er CSS in het antwoord staan.
+        titel = re.search(r"(?is)<title[^>]*>(.*?)</title>", tekst)
+        oms_meta = re.search(
+            r"(?is)<meta[^>]+name=[\"\']description[\"\'][^>]+content=[\"\']([^\"\']{10,300})", tekst)
+        kaal = re.sub(r"(?is)<(style|script|svg|noscript)[^>]*>.*?</\1>", " ", tekst)
+        kaal = re.sub(r"(?is)<(style|script|svg|noscript)[^>]*>.*$", " ", kaal)
+        kaal = re.sub(r"(?is)<head[^>]*>.*?</head>", " ", kaal)
+        stukken = []
+        if titel:
+            stukken.append("titel: " + _schoon(titel.group(1)))
+        if oms_meta:
+            stukken.append("omschrijving: " + _schoon(oms_meta.group(1)))
+        rest = _kort(_schoon(kaal), 220)
+        if rest and (not stukken or len(" ".join(stukken)) < 120):
+            stukken.append(rest)
+        tekst = "De bron gaf een webpagina terug — " + "; ".join(stukken) + "."
+    if oms:
+        tekst = oms + ". " + tekst
+    return {"naam": naam, "bron": adres, "tekst": tekst}
+
+
 def gereedschap_catalogus(argument: str = "") -> dict:
-    """Een gereedschap uit de catalogus van drieduizend, op zijn naam."""
+    """Een gereedschap uit de catalogus, op zijn naam."""
     tekst = (argument or "").strip()
     if not tekst:
         return {"naam": "catalogus", "bron": "engine", "tekst": "",
@@ -18164,7 +18254,7 @@ def gereedschap_catalogus(argument: str = "") -> dict:
                 break
     if regel is None:
         return {"naam": "catalogus", "bron": "engine", "tekst": "",
-                "fout": (f"'{tekst[:60]}' staat niet in de catalogus van drieduizend. "
+                "fout": (f"'{tekst[:60]}' staat niet in de catalogus ({len(CATALOGUS)} namen). "
                          f"Zoek een gereedschap met /api/catalogus?zoek=... of kijk in de lijst; "
                          f"er zijn {len(CATALOGUS)} namen, zoals 'cbs 83625ned', "
                          f"'feestdagen duitsland' of 'nos.nl algemeen nieuws'.")}
@@ -18186,6 +18276,10 @@ def gereedschap_catalogus(argument: str = "") -> dict:
             return _cat_nieuws(parameter, naam)
         if familie == "eigen":
             return _cat_eigen(parameter, naam, tekst)
+        if familie == "kaartkenmerk":
+            return _cat_kaartkenmerk(parameter, naam, tekst)
+        if familie == "bron":
+            return _cat_bron(parameter, naam, tekst)
     except Exception as fout:
         return {"naam": naam, "bron": str(regel.get("bron") or ""), "tekst": "",
                 "fout": f"{type(fout).__name__}: {fout}"}
@@ -20153,7 +20247,7 @@ def gereedschap_kies(tekst: str) -> list[tuple[str, str]]:
     for naam, patroon in SLEUTEL_TREFWOORDEN:
         if re.search(patroon, laag):
             return [(naam, tekst)]
-    # de catalogus van drieduizend: een tabelnummer, of een land dat erin staat
+    # de catalogus: een tabelnummer, of een land dat erin staat
     if re.search(r"\bcbs\s+[a-z]\d{4}[a-z]{2}\b|\bcbs\s+\d{5}[a-z]{2}\b|\bcbs-tabel\b", laag):
         return [("catalogus", tekst)]
     if re.search(r"\bfeestdagen\b|\blange weekenden\b|\bvrije dagen\b", laag):
@@ -20478,7 +20572,7 @@ def gereedschap_kies(tekst: str) -> list[tuple[str, str]]:
         elif re.search(r"\b(zoek|zoek op|zoek eens|opzoeken|op te zoeken|search|google)\b", laag):
             keuzes.append(("zoeken", tekst))
     if not keuzes:
-        # de catalogus van drieduizend is het laatste redmiddel: alles wat de
+        # de catalogus is het laatste redmiddel: alles wat de
         # gereedschappen hierboven niet kennen, kan hier nog bij uitkomen
         for naam in CATALOGUS_NAMEN:
             if naam in laag:
@@ -20834,7 +20928,7 @@ class Handler(BaseHTTPRequestHandler):
             "</summary><div class=\"namen\">"
             f"{''.join('<span>' + naam + '</span>' for naam in GEREEDSCHAP_SOORTEN)}"
             "</div><p class=\"grijs\">Elk gereedschap heeft ook een eigen adres: "
-            "<code>/api/&lt;naam&gt;?q=...</code>. De catalogus van drieduizend zit achter "
+            "<code>/api/&lt;naam&gt;?q=...</code>. De hele catalogus van {CATALOGUS_AANTAL} namen zit achter "
             "<code>/api/catalogus?zoek=...</code>.</p></details></div></div>"
             "<div class=\"kaart\"><div class=\"kaart-kop\"><h2>Modellen in huis</h2></div>"
             "<div class=\"kaart-body\"><table class=\"tabel\">"

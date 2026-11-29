@@ -101,7 +101,7 @@ is of hoe laat het is. De engine haalt dat zelf op en zet het boven de vraag, du
 het model hoeft niets te beslissen — dat is precies waarom het ook met een klein
 model werkt.
 
-Er zijn driehonderdvijfenzeventig gereedschappen, in tweeëndertig groepen. Daarnaast staat er een **catalogus van drieduizend** gereedschappen naast, die je op naam aanroept.
+Er zijn driehonderdvijfenzeventig gereedschappen, in tweeëndertig groepen. Daarnaast staat er een **catalogus van zestienduizend** gereedschappen naast, die je op naam aanroept.
 
 **Zonder internet** — de engine rekent zelf, dus altijd goed en direct:
 
@@ -284,16 +284,18 @@ Er zijn driehonderdvijfenzeventig gereedschappen, in tweeëndertig groepen. Daar
 | Vrije tijd en hobby | 10 | hondenrassen, kattenrassen, spreuk van de dag, vogelherkenning, visstekken, fietstocht, wandelroutes, speeltuin, naambetekenis, woordspel |
 | Diversen | 6 | was buiten, barbecueweer, feestdagen wereldwijd, naam van de dag, weer vorig jaar, eenheden voor druk en energie |
 
-**De catalogus van drieduizend:**
+**De catalogus van zestienduizend:**
 
-Naast de gereedschappen hierboven zit er een catalogus in de engine: drieduizend
-gereedschappen die elk op hun eigen naam te gebruiken zijn. Ze vallen in zeven families,
-en elke familie heeft één functie in de engine — daarom zijn het er drieduizend zonder dat
-de code drieduizend functies heeft.
+Naast de gereedschappen hierboven zit er een catalogus in de engine: 16.317 gereedschappen
+die elk op hun eigen naam te gebruiken zijn. Ze vallen in negen families, en elke familie
+heeft één functie in de engine — daarom zijn het er zestienduizend zonder dat de code
+zestienduizend functies heeft.
 
 | Familie | Aantal | Wat je ermee doet |
 |---|---|---|
-| CBS-cijfers | 1950 | *cbs 83625ned* — de cijfers van elke tabel van het CBS, met titel, periode en de eerste regels |
+| Kaartkenmerken | 6846 | *kaartkenmerk bridge* — wat een kenmerk van de kaart betekent, hoe vaak het voorkomt en waarmee het samengaat |
+| CBS-cijfers | 5983 | *cbs 83625ned* — de cijfers van elke tabel van het CBS, met titel, periode en de eerste regels |
+| Openbare bronnen | 2438 | *bron open-meteo* — wat een openbare bron teruggeeft, zodat je hem kunt beoordelen |
 | Feestdagen per land | 204 | *feestdagen duitsland* — de feestdagen van dat land in het komende jaar |
 | Lange weekenden per land | 204 | *lange weekenden duitsland* — welke feestdagen gunstig vallen voor een lang weekend |
 | Kaart en omgeving | 199 | *dichtstbijzijnde brievenbus in Utrecht* — waar iets in de buurt is |
@@ -301,8 +303,13 @@ de code drieduizend functies heeft.
 | Wikipedia-onderwerpen | 177 | *treinstation: spoorwegstations in nederland* — naslag per onderwerp |
 | Nieuwsbronnen | 73 | *nos.nl algemeen nieuws* — het laatste nieuws van die bron |
 
-Elk van die drieduizend is ook een eigen route: `/api/cbs%2083625ned`,
-`/api/feestdagen%20duitsland`. Zoeken in de catalogus gaat met
+De catalogus is een momentopname van wat er in de bronnen zit, geen belofte dat elk
+onderdeel een mooi Nederlands antwoord geeft: de kaartkenmerken zeggen hoe vaak iets
+voorkomt, en bij de openbare bronnen zie je wat de bron teruggeeft — soms is dat bruikbaar,
+soms alleen een aanwijzing dat je er een sleutel voor nodig hebt.
+
+Elk van die namen is ook een eigen route: `/api/cbs%2083625ned`,
+`/api/feestdagen%20duitsland`, `/api/kaartkenmerk%20bridge`. Zoeken in de catalogus gaat met
 `/api/catalogus?zoek=koopwoningen` (met `&familie=cbs` en `&limiet=50` als je wilt
 beperken), en het aantal staat in `/api/gereedschap`. Vraag je het in gewone taal, dan
 pakt de engine de catalogus pas als geen enkel ander gereedschap de vraag herkent — de
