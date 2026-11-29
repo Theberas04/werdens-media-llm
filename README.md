@@ -466,6 +466,16 @@ dingen:
    onderaan de pijplijn als *WerdensMediaLLM-Windows* en op de rollende release
    [Windows-kit](https://github.com/Theberas04/werdens-media-llm/releases/tag/windows-kit).
 
+**Update-link** — deze verandert nooit en geeft altijd de nieuwste kit:
+
+<https://github.com/Theberas04/werdens-media-llm/releases/latest/download/WerdensMediaLLM-Windows.zip>
+
+De engine kijkt zelf of er een nieuwere versie is door
+[`engine/versie.json`](https://raw.githubusercontent.com/Theberas04/werdens-media-llm/main/engine/versie.json)
+in de repo te lezen en dat met zijn eigen versienummer te vergelijken; is dat ouder, dan
+verschijnt er een melding op de statuspagina en in `/api/versie`. Bijwerken op de server
+gaat met `deploy/proxmox/update-from-github.sh`.
+
 De controles staan in [`scripts/controleer-repo.py`](scripts/controleer-repo.py), de
 rookproef in [`scripts/rookproef.py`](scripts/rookproef.py) en het bouwen van de kit in
 [`scripts/bouw-kit.py`](scripts/bouw-kit.py). Alle drie kun je ook zelf draaien:
