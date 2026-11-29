@@ -47,8 +47,41 @@ De adapter komt in `adapter/`. Met `STAPPEN` bepaal je hoe lang je traint.
 ## De adapter aan de rekenkern geven
 
 1. Zet de adapter om naar GGUF met `convert_lora_to_gguf.py` uit de llama.cpp-versie die
-   bij je rekenkern hoort (dezelfde tag als `llama-server`), met hetzelfde basismodel.
+   bij je rekenkern hoort (dezelfde tag als `llama-server`), met hetzelfde basismodel:
+
+   ```bash
+   python3 convert_lora_to_gguf.py \
+     --base /pad/naar/hf-basismodel --outfile adapter.gguf --outtype f16 adapter/
+   ```
+
+   Twee dingen die je hierbij tegenkomt. Het `gguf`-pakket moet bij de scripts passen:
+   installeer het uit dezelfde tag, anders struikelt het script over een opsomming die
+   niet bestaat (`MODEL_ARCH.DFLASH`, `MODEL_TENSOR.ATTN_QKV_GATE`):
+
+   ```bash
+   pip install "gguf @ git+https://github.com/ggml-org/llama.cpp@<tag>#subdirectory=gguf-py"
+   ```
+
+   En `--base` wil een map met de bestanden van het basismodel, geen naam van Hugging
+   Face. De modellenmap uit de Hugging-Face-cache
+   (`~/.cache/huggingface/hub/models--…/snapshots/<hash>`) werkt.
 2. Zet het pad in `WLLM_LORA` en herstart de engine. Op de statuspagina staat dan welke
    adapter meedoet.
 3. llama.cpp kan adapters ook tijdens het draaien aan- en uitzetten via
-   `POST /lora-adapters`.
+   `POST /lora-adapters` (schaal 1 is aan, 0 is uit — handig om te vergelijken).
+
+### Gebruik een onbewerkte basis, geen q4
+
+Dit is nagemeten en het scheelt alles: dezelfde adapter op een **fp16**-basismodel geeft
+nette antwoorden, op een **q4_k_m**-basismodel komt er wartaal uit. De adapter is op
+onbewerkte gewichten geleerd, en de afronding van een q4-model gooit dat om. Gebruik dus
+de fp16-versie van het basismodel (bij een 0,5B-model ongeveer 1,2 GB in plaats van
+0,5 GB) zolang je een adapter gebruikt. In de map `models/` staan
+`qwen2.5-0.5b-instruct-fp16.gguf` en `lora-oefening-lang.gguf` als voorbeeld.
+
+Gemeten, met dezelfde vraag en dezelfde rekenkern (`llama-server`, temperatuur 0):
+
+| Vraag | Adapter uit | Adapter aan (fp16-basis) |
+|---|---|---|
+| Wie ben je? | "Ik ben een assistent van de Alibaba Clouds." | "Ik ben de Werdens Media LLM, een AI naast de Tom's…" |
+| In welke taal antwoord je? | (Engelse uitwijding) | "In het Nederlands, altijd. Ook als je vraag in het Engels komt." |
