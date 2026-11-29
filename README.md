@@ -308,6 +308,23 @@ beperken), en het aantal staat in `/api/gereedschap`. Vraag je het in gewone taa
 pakt de engine de catalogus pas als geen enkel ander gereedschap de vraag herkent — de
 gewone gereedschappen blijven dus voorgaan.
 
+**Betaalde bronnen met je eigen sleutel:**
+
+Op `/sleutels` vul je sleutels in voor bronnen die je zelf aanvraagt — het weer
+(OpenWeatherMap), nieuws zoeken (NewsAPI), films en series (The Movie Database),
+beurskoersen (Alpha Vantage, Finnhub), foto's (Unsplash), voetbalstanden
+(football-data.org) en vluchten (Aviationstack). Zonder sleutel blijft de engine
+gewoon werken: die gereedschappen zeggen dan eerlijk dat er een sleutel nodig is.
+De sleutels staan in `sleutels.json` naast `wllm.py`, met de rechten 0600, en komen
+nooit in een antwoord, een logregel of de pagina terecht.
+
+**Op Windows met een eigen adres in je netwerk:**
+
+De map `deploy/windows/` bevat naast de start- en stopbestanden ook
+`stel-netwerk-in.ps1` (firewall open, desgewenst een vast adres) en
+`installeer-autostart.ps1` (automatisch starten bij het opstarten), zodat de AI als
+een eigen apparaat in je netwerk hangt.
+
 **Je eigen apps:**
 
 | Gereedschap | Wat het leest | Voorbeeldvraag |
