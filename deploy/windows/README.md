@@ -51,6 +51,61 @@ er ook bij kan. Windows vraagt daar eenmalig om toestemming — sta het toe voor
 *particuliere netwerken*. Wil je het alleen op deze pc, zet dan in
 `start-werdens-media-llm.ps1` de drie `*_HOST`-regels op `127.0.0.1`.
 
+## Een eigen adres in je netwerk
+
+Zo hangt de LLM als een eigen apparaat in je netwerk: met een vast adres, de
+firewall open, en automatisch aan bij het opstarten.
+
+**1. Firewall openzetten** (eenmalig, als administrator):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\windows\stel-netwerk-in.ps1
+```
+
+Dat laat zien welk adres deze pc heeft en zet de drie poorten open voor
+particuliere netwerken. Er verandert niets aan je netwerk zelf.
+
+**2. Een vast adres** (aanrader: doe dit in je router als DHCP-reservering — dat
+gaat nooit mis). Rechtstreeks op de pc kan ook:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\windows\stel-netwerk-in.ps1 `
+    -VastIp 192.168.1.50 -Gateway 192.168.1.1 -Dns 192.168.1.1
+```
+
+Het script vraagt eerst om bevestiging. Terug naar automatisch:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\windows\stel-netwerk-in.ps1 -Dhcp
+```
+
+**3. Automatisch aanzetten bij het opstarten** (als administrator):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\windows\installeer-autostart.ps1
+```
+
+Dat maakt een geplande taak die de drie lagen start zodra je inlogt. Staat de pc
+in een kast zonder dat er iemand inlogt, gebruik dan `-BijOpstarten` (draait als
+SYSTEM, nog voor het inloggen). Bekijken en weghalen:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\windows\installeer-autostart.ps1 -Status
+powershell -ExecutionPolicy Bypass -File deploy\windows\installeer-autostart.ps1 -Verwijder
+```
+
+Na het starten laat het startscript zelf het adres zien waarmee je er vanaf je
+telefoon of laptop bij kan, bijvoorbeeld `http://192.168.1.50:11434/chat`.
+
+## Je eigen sleutels voor betaalde bronnen
+
+Op http://127.0.0.1:11434/sleutels vul je sleutels in voor bronnen die je zelf
+aanvraagt (weer, nieuws, films, beurskoersen, voetbalstanden, vluchten). Zonder
+sleutel werkt de engine gewoon door: die gereedschappen zeggen dan eerlijk dat er
+een sleutel nodig is. De sleutels staan in `sleutels.json` naast `wllm.py`, met
+de rechten van jouw account — dat bestand hoort niet in een back-up naar buiten
+en niet in de repo.
+
 ## Spraak (optioneel)
 
 Spraak werkt pas als je de twee losse programma's erbij zet. De medialaag meldt

@@ -106,9 +106,28 @@ foreach ($laag in $lagen) {
 }
 
 Meld ''
-Meld '  Chatten : http://127.0.0.1:11434/chat'
-Meld '  Werkruimte: http://127.0.0.1:8090'
-Meld '  Media   : http://127.0.0.1:8091'
+Meld '  Op deze pc:'
+Meld '    chatten   : http://127.0.0.1:11434/chat'
+Meld '    werkruimte: http://127.0.0.1:8090'
+Meld '    media     : http://127.0.0.1:8091'
+Meld '    sleutels  : http://127.0.0.1:11434/sleutels'
+
+# Het adres waarmee andere apparaten (telefoon, laptop, tablet) erbij kunnen.
+$eigenAdres = (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+    Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and
+                   $_.InterfaceAlias -notlike '*Loopback*' } |
+    Sort-Object SkipAsSource, InterfaceIndex | Select-Object -First 1).IPAddress
+if ($eigenAdres) {
+    Meld ''
+    Meld "  In je netwerk (dit adres geef je op je telefoon of laptop in):"
+    Meld "    chatten   : http://${eigenAdres}:11434/chat"
+    Meld "    werkruimte: http://${eigenAdres}:8090"
+    Meld "    sleutels  : http://${eigenAdres}:11434/sleutels"
+    Meld ''
+    Meld '  Komt een ander apparaat er niet bij, zet dan de firewall open met:'
+    Meld '    powershell -ExecutionPolicy Bypass -File deploy\windows\stel-netwerk-in.ps1'
+}
+Meld ''
 Meld '  Stoppen : stop-werdens-media-llm.bat'
 Meld ''
 

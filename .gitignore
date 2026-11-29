@@ -30,3 +30,6 @@ config.env
 # De sleutels voor betaalde bronnen: nooit in de repo.
 engine/sleutels.json
 sleutels.json
+
+# Tijdelijk bestand van de regressieproef (nooit in de repo).
+engine/wllm-oud.py
