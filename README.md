@@ -308,6 +308,15 @@ beperken), en het aantal staat in `/api/gereedschap`. Vraag je het in gewone taa
 pakt de engine de catalogus pas als geen enkel ander gereedschap de vraag herkent — de
 gewone gereedschappen blijven dus voorgaan.
 
+**Een eigen adapter (LoRA) naast het model:**
+
+Wil je het model gedrag bijleren — je eigen toon, vaktaal, een dialect — dan kan dat
+met een adapter: een klein bestand naast het basismodel dat je zelf traint. Zet het
+pad in `WLLM_LORA` en de engine geeft het mee aan de rekenkern (`--lora`), waarna je
+op de statuspagina ziet welke adapter meedoet. Het basismodel blijft ongemoeid: haal
+de instelling weg en alles is weer als voorheen. llama.cpp kan adapters ook tijdens
+het draaien aan- en uitzetten via `POST /lora-adapters`.
+
 **Betaalde bronnen met je eigen sleutel:**
 
 Op `/sleutels` vul je sleutels in voor bronnen die je zelf aanvraagt — het weer

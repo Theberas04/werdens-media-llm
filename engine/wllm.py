@@ -629,6 +629,9 @@ UPSTREAM_TIMEOUT = int(os.environ.get("WLLM_UPSTREAM_TIMEOUT") or 1800)
 # ~1,07 GB en dat past naast Hermes op 8 GB.
 CTX = int(os.environ.get("WLLM_CTX", "65536"))
 KV_TYPE = _kv_type()
+# Een eigen adapter (LoRA) naast het basismodel: leert gedrag bij, zoals toon of
+# vaktaal, zonder het model zelf te vervangen. Meerdere mogen, met komma's.
+LORA = os.environ.get("WLLM_LORA", "").strip()
 KEEP_ALIVE = int(os.environ.get("WLLM_KEEP_ALIVE", "300"))  # seconden
 ENGINE_PORT_BASE = int(os.environ.get("WLLM_ENGINE_PORT", "18500"))
 VERSION = "0.1.0"
@@ -1183,6 +1186,9 @@ class Engine:
                 # Embedding-modellen hebben deze vlag nodig; llama-server weigert
                 # /v1/embeddings anders. Auto-detectie op de bestandsnaam.
                 *(["--embeddings"] if "embed" in self.gguf.stem.lower() else []),
+                # Eigen adapter(s): llama-server kan ze ook later aan- en uitzetten
+                # via POST /lora-adapters, maar bij de start meegeven is het simpelst.
+                *(["--lora", LORA] if LORA else []),
                 "--jinja",
                 "--no-webui",
             ]
@@ -20815,6 +20821,8 @@ class Handler(BaseHTTPRequestHandler):
             f" {_fysieke_cores()} fysiek)</small></dd>"
             f"<dt>GPU</dt><dd>{gpu_tekst}</dd>"
             f"<dt>Aanbevolen model</dt><dd>{aanb_tekst}</dd>"
+            f"<dt>Eigen adapter</dt><dd>{os.path.basename(LORA) if LORA else 'geen'}"
+            f" <span class=\"grijs\">— een eigen LoRA naast het model (WLLM_LORA)</span></dd>"
             # Wat het model niet zelf kan weten, haalt de engine op.
             f"<dt>Gereedschap</dt><dd>{'aan' if GEREEDSCHAP else 'uit'}"
             f" <span class=\"grijs\">— {len(GEREEDSCHAP_SOORTEN)} gereedschappen,"
