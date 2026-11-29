@@ -7,6 +7,7 @@ tokenkosten — met een Nederlandse interface in de huisstijl van Werdens Media.
 
 ![Werdens Media LLM — een antwoord uit je eigen documenten, met de bronnen eronder](docs/img/laag-2-antwoord.png)
 
+[![Controle en kit](https://github.com/Theberas04/werdens-media-llm/actions/workflows/controle.yml/badge.svg)](https://github.com/Theberas04/werdens-media-llm/actions/workflows/controle.yml)
 [![Platform](https://img.shields.io/badge/platform-Proxmox%20%7C%20Debian%20%7C%20Linux-2ea3f2)](#installeren-op-proxmox)
 [![Python](https://img.shields.io/badge/python-3.11%2B-1e73be?logo=python&logoColor=white)](https://www.python.org/)
 [![Engine](https://img.shields.io/badge/engine-llama.cpp-5ff0e8)](https://github.com/ggml-org/llama.cpp)
@@ -451,6 +452,29 @@ python deploy\windows\setup.py --variant vulkan
 Stoppen: `deploy\windows\stop-werdens-media-llm.bat`. Zie
 [`deploy/windows/README.md`](deploy/windows/README.md) voor de details, de
 poorten en spraak.
+
+## Controle en kit
+
+Elke wijziging op `main` gaat door de pijplijn **Controle en kit** (met de hand te
+starten via *Actions* → *Controle en kit* → *Run workflow*). De pijplijn doet twee
+dingen:
+
+1. **Nakijken.** De code op taalfouten, de gereedschapskast en het versiebestand, of er
+   geen sleutels of echte adressen in de repo staan, en een rookproef waarin de engine
+   echt antwoordt op `/api/versie`, `/api/catalogus` en `/api/gereedschap`.
+2. **De Windows-kit bouwen.** Dezelfde bestanden als in de repo, als ZIP. Je vindt hem
+   onderaan de pijplijn als *WerdensMediaLLM-Windows* en op de rollende release
+   [Windows-kit](https://github.com/Theberas04/werdens-media-llm/releases/tag/windows-kit).
+
+De controles staan in [`scripts/controleer-repo.py`](scripts/controleer-repo.py), de
+rookproef in [`scripts/rookproef.py`](scripts/rookproef.py) en het bouwen van de kit in
+[`scripts/bouw-kit.py`](scripts/bouw-kit.py). Alle drie kun je ook zelf draaien:
+
+```bash
+python3 scripts/controleer-repo.py                  # de repo zelf nakijken
+python3 scripts/rookproef.py http://127.0.0.1:11434 # een draaiende engine bevragen
+python3 scripts/bouw-kit.py                         # de kit als ZIP bouwen
+```
 
 ## Installeren op Proxmox
 

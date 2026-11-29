@@ -1,0 +1,93 @@
+name: Controle en kit
+
+# Deze pijplijn draait bij elke wijziging op main en met de hand.
+# Twee taken: eerst alles nakijken (taal, gereedschapskast, versie, geen sleutels of
+# echte adressen in de repo) en daarna de Windows-kit als ZIP klaarzetten, zowel als
+# download in de pijplijn als op de rollende release "windows-kit".
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  # de kit wordt als release-asset geplaatst, zodat er altijd een downloadlink is
+  contents: write
+
+concurrency:
+  group: controle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  controle:
+    name: controle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Bestanden ophalen
+        uses: actions/checkout@v4
+
+      - name: Python klaarzetten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Code nakijken op taalfouten
+        run: python3 -m compileall -q engine media workspace deploy/train scripts
+
+      - name: Repo nakijken op gereedschapskast, versie, sleutels en echte adressen
+        run: python3 scripts/controleer-repo.py
+
+      - name: De engine laten antwoorden (rookproef)
+        env:
+          WLLM_HOST: 127.0.0.1
+          WLLM_PORT: "11439"
+        run: |
+          set -euo pipefail
+          python3 engine/wllm.py serve > engine-rookproef.log 2>&1 &
+          klaar=0
+          for poging in $(seq 1 40); do
+            if curl -sf "http://127.0.0.1:11439/api/versie" > /dev/null; then klaar=1; break; fi
+            sleep 1
+          done
+          if [ "$klaar" != "1" ]; then
+            echo "De engine antwoordde niet binnen 40 seconden."
+            tail -40 engine-rookproef.log
+            exit 1
+          fi
+          python3 scripts/rookproef.py http://127.0.0.1:11439
+
+  kit:
+    name: windows-kit
+    needs: controle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Bestanden ophalen
+        uses: actions/checkout@v4
+
+      - name: Kit samenstellen en nakijken
+        run: python3 scripts/bouw-kit.py
+
+      - name: Kit als download klaarzetten
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: WerdensMediaLLM-Windows
+          path: WerdensMediaLLM-Windows.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Kit op de rollende release zetten
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="windows-kit"
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
+              --title "Windows-kit" \
+              --notes "Rolende Windows-kit van de Werdens Media LLM: de nieuwste ZIP uit de pijplijn Controle en kit." \
+              --latest
+          fi
+          gh release upload "$tag" WerdensMediaLLM-Windows.zip --repo "$GITHUB_REPOSITORY" --clobber
