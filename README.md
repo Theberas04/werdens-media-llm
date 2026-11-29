@@ -540,7 +540,9 @@ modellen en je documenten blijven staan:
 CTID=105 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Theberas04/werdens-media-llm/main/deploy/proxmox/update-from-github.sh)"
 ```
 
-Vervang `105` door het nummer van je container. Daarna controleren of alles draait:
+Vervang `105` door het nummer van je container. Het bijwerken laat zelf zien van welke
+versie naar welke versie hij gaat, dus je ziet meteen of het gelukt is. Daarna
+controleren of alles draait:
 
 ```bash
 CTID=105 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Theberas04/werdens-media-llm/main/deploy/proxmox/check-werdens-media-llm.sh)"
