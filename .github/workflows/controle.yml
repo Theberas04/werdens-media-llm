@@ -25,10 +25,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Bestanden ophalen
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Python klaarzetten
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -64,13 +64,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Bestanden ophalen
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Kit samenstellen en nakijken
         run: python3 scripts/bouw-kit.py
 
       - name: Kit als download klaarzetten
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         continue-on-error: true
         with:
           name: WerdensMediaLLM-Windows
