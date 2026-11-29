@@ -96,6 +96,13 @@ if [ -f "$APP_DIR/engine/catalogus.json" ]; then
   pct push "$CTID" "$APP_DIR/engine/catalogus.json" "$TARGET/catalogus.json" --perms 0644
   log "    catalogus meegezonden ($(wc -c < "$APP_DIR/engine/catalogus.json") bytes)"
 fi
+# De engine leest zijn versienummer uit versie.json naast wllm.py. Zonder dat bestand
+# valt hij terug op 0.1.0, en dan lijkt een bijwerking niets te hebben gedaan.
+if [ -f "$APP_DIR/engine/versie.json" ]; then
+  pct push "$CTID" "$APP_DIR/engine/versie.json" "$TARGET/versie.json" --perms 0644
+  VERSIE_NU="$(sed -n 's/.*"versie"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$APP_DIR/engine/versie.json" | head -1)"
+  log "    versiebestand meegezonden (versie ${VERSIE_NU:-?})"
+fi
 
 cat > /tmp/wmlm-config.env <<EOF
 WLLM_HOME=$TARGET

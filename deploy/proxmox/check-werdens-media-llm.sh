@@ -57,6 +57,7 @@ printf 'contextvenster:   '; binnen_bash "curl -fsS --max-time 5 http://127.0.0.
 kop "6. De engine"
 printf 'llama-server:     '; binnen_bash "ls -d $TARGET/engine/llama-*/llama-server 2>/dev/null | head -1" || echo 'ontbreekt'
 printf 'versie:           '; binnen_bash "$TARGET/engine/llama-*/llama-server --version 2>&1 | head -1" || echo 'onbekend'
+printf 'versie LLM:       '; binnen_bash "curl -fsS --max-time 5 http://127.0.0.1:$POORT/api/versie | jq -r '(.huidig // \"?\") + \"   nieuwste op GitHub: \" + (.nieuw // \"?\") + \"   nieuwer: \" + ((.nieuwer // false)|tostring)'" || echo 'onbekend'
 
 kop "7. Echte testvraag (laadt het model, dus dit duurt even)"
 MODEL="$(binnen_bash "curl -fsS --max-time 5 http://127.0.0.1:$POORT/api/tags | jq -r '.models[0].name'" 2>/dev/null)"

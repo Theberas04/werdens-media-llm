@@ -1,5 +1,5 @@
 {
- "versie": "0.1.0",
+ "versie": "0.2.0",
  "datum": "2026-11-29",
- "wat": "Eerste uitgave: engine met Ollama- en OpenAI-API, werkruimte met bronvermelding, media (spraak in en uit), chatpagina, sleutelpagina en de catalogus van 16.317 gereedschappen."
+ "wat": "De repo controleert zichzelf en bouwt de Windows-kit op GitHub; elk gereedschap in de kast heeft een omschrijving; bijwerken laat zien van welke versie naar welke versie hij gaat."
 }

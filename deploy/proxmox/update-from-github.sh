@@ -54,7 +54,27 @@ fi
 
 [ -f "$WERKMAP/repo/deploy/proxmox/provision-werdens-media-llm.sh" ] || die "Inrichtscript niet gevonden in de download."
 
+# Welke versie draait er nu? Zo zie je meteen of het bijwerken iets heeft gedaan.
+POORT="${WLLM_PORT:-11434}"
+lees_versie(){
+  pct exec "$CTID" -- curl -fsS --max-time 5 "http://127.0.0.1:$POORT/api/versie" 2>/dev/null \
+    | sed -n 's/.*"huidig"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1
+}
+VOOR="$(lees_versie || true)"
+if [ -n "$VOOR" ]; then
+  log "Versie in de container voor het bijwerken: $VOOR"
+fi
+
 log "Inrichting opnieuw draaien voor container $CTID"
 bash "$WERKMAP/repo/deploy/proxmox/provision-werdens-media-llm.sh" "$CTID"
+
+NA="$(lees_versie || true)"
+if [ -n "$NA" ]; then
+  if [ -n "$VOOR" ] && [ "$VOOR" != "$NA" ]; then
+    log "Bijgewerkt: van $VOOR naar $NA"
+  else
+    log "Versie in de container: $NA"
+  fi
+fi
 
 log "Klaar. Controleer met: bash check-werdens-media-llm.sh $CTID"
