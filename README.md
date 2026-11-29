@@ -315,6 +315,15 @@ beperken), en het aantal staat in `/api/gereedschap`. Vraag je het in gewone taa
 pakt de engine de catalogus pas als geen enkel ander gereedschap de vraag herkent — de
 gewone gereedschappen blijven dus voorgaan.
 
+**Zelf kijken of er een nieuwe versie is:**
+
+De engine kijkt bij het starten en daarna elk uur of er op GitHub een nieuwere versie
+staat, en meldt dat op de statuspagina (`nieuw: 0.2.0`) en op `/api/versie`. De versie
+staat in `engine/versie.json`; dezelfde versie staat in de repo, dus er is één bron. Lukt
+het ophalen niet, dan blijft het stil — zonder internet werkt de engine gewoon door. In
+de Windows-map zit daarnaast `controleer-update.ps1`, dat hetzelfde doet in het
+startvenster.
+
 **Een eigen adapter (LoRA) naast het model:**
 
 Wil je het model gedrag bijleren — je eigen toon, vaktaal, een dialect — dan kan dat
@@ -323,6 +332,14 @@ pad in `WLLM_LORA` en de engine geeft het mee aan de rekenkern (`--lora`), waarn
 op de statuspagina ziet welke adapter meedoet. Het basismodel blijft ongemoeid: haal
 de instelling weg en alles is weer als voorheen. llama.cpp kan adapters ook tijdens
 het draaien aan- en uitzetten via `POST /lora-adapters`.
+
+Zo'n adapter maak je zelf met de kit in `deploy/train/`: daar staat een oefenbestand van
+41 Nederlandse vraag-en-antwoord-paren, een trainingsscript dat alleen op het antwoord
+leert, en een script dat hetzelfde model met en zonder adapter naast elkaar zet. Op deze
+machine (vier rekenkracht-threads, geen videokaart) kostte zeshonderd stappen 2,78 s per
+stap, en het resultaat antwoordde in de afgesproken stijl waar het model zonder adapter
+in het Duits antwoordde. De volledige uitleg en de gemeten cijfers staan in
+`deploy/train/README.md`.
 
 **Betaalde bronnen met je eigen sleutel:**
 

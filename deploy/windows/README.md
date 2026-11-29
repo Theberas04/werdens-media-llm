@@ -51,6 +51,20 @@ er ook bij kan. Windows vraagt daar eenmalig om toestemming — sta het toe voor
 *particuliere netwerken*. Wil je het alleen op deze pc, zet dan in
 `start-werdens-media-llm.ps1` de drie `*_HOST`-regels op `127.0.0.1`.
 
+## Kijken of er een nieuwe versie is
+
+Het startscript kijkt bij het opstarten of er op GitHub een nieuwere versie van de
+Werdens Media LLM staat, en meldt dat in het venster. Zelf controleren kan altijd:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\controleer-update.ps1
+```
+
+De versie staat in `engine\versie.json`; dezelfde versie staat in de repo, en daar kijkt
+de controle naar. De repo is openbaar, dus dit werkt zonder sleutel. Zonder internet
+slaat het script de controle over en start de LLM gewoon door. In de engine zelf staat de
+uitkomst ook op de statuspagina (en op `/api/versie`).
+
 ## Een eigen adres in je netwerk
 
 Zo hangt de LLM als een eigen apparaat in je netwerk: met een vast adres, de

@@ -16,6 +16,14 @@ function Meld($tekst) { Write-Host $tekst }
 Meld ''
 Meld 'Werdens Media LLM - starten'
 Meld "  map: $Wortel"
+
+# Kijken of er een nieuwere versie op GitHub staat. Alleen melden als er echt iets is,
+# en nooit blokkeren: zonder internet start de LLM gewoon door.
+try {
+    & (Join-Path $PSScriptRoot 'controleer-update.ps1') -Stil
+} catch {
+    Meld '  (updatecontrole overgeslagen)'
+}
 Meld ''
 
 # ---- Python zoeken ---------------------------------------------------------

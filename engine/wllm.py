@@ -634,7 +634,93 @@ KV_TYPE = _kv_type()
 LORA = os.environ.get("WLLM_LORA", "").strip()
 KEEP_ALIVE = int(os.environ.get("WLLM_KEEP_ALIVE", "300"))  # seconden
 ENGINE_PORT_BASE = int(os.environ.get("WLLM_ENGINE_PORT", "18500"))
-VERSION = "0.1.0"
+def _lees_versie() -> str:
+    """De versie uit versie.json naast dit bestand; het bestand is de enige bron.
+
+    Dezelfde versie staat op GitHub, en daar kijkt de engine naar om te melden dat er
+    iets nieuws is. Zo kan de versie niet uit de pas lopen met wat er in de repo staat.
+    """
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "versie.json"),
+                  encoding="utf-8") as bestand:
+            gegevens = json.load(bestand)
+        versie = str(gegevens.get("versie") or "").strip()
+        if versie:
+            return versie
+    except Exception:
+        pass
+    return "0.1.0"
+
+
+VERSION = _lees_versie()
+
+# Waar de laatste versie staat. De repo is openbaar, dus dit leest zonder sleutel.
+VERSIE_ADRES = os.environ.get(
+    "WLLM_VERSIE_ADRES",
+    "https://raw.githubusercontent.com/Theberas04/werdens-media-llm/main/engine/versie.json",
+)
+VERSIE_CACHE: dict = {"tijd": 0.0, "uitkomst": None}
+VERSIE_CACHE_SECONDEN = 3600.0
+
+
+def _versie_delen(tekst: str) -> tuple:
+    """'1.2.3' of 'v1.2' omzetten in getallen om te vergelijken."""
+    return tuple(int(deel) for deel in re.findall(r"\d+", str(tekst or ""))[:4]) or (0,)
+
+
+def versie_is_nieuwer(kandidaat: str, eigen: str = "") -> bool:
+    """Is de gevonden versie nieuwer dan de onze? Ontbrekende delen tellen als nul."""
+    nieuw, huidig = _versie_delen(kandidaat), _versie_delen(eigen or VERSION)
+    lengte = max(len(nieuw), len(huidig))
+    return (nieuw + (0,) * (lengte - len(nieuw))) > (huidig + (0,) * (lengte - len(huidig)))
+
+
+def controleer_versie(nieuw_opnieuw: bool = False, limiet: float = 5.0) -> dict:
+    """Kijken of er een nieuwere versie van de Werdens Media LLM is.
+
+    De uitkomst wordt een uur bewaard, zodat een pagina niet bij elk bezoek naar buiten
+    gaat. Mislukt de controle, dan blijft dat stil: zonder internet of met een
+    onbereikbare bron moet de engine gewoon doorwerken.
+    """
+    nu = time.time()
+    bewaard = VERSIE_CACHE.get("uitkomst")
+    if (bewaard is not None and not nieuw_opnieuw
+            and nu - float(VERSIE_CACHE.get("tijd") or 0.0) < VERSIE_CACHE_SECONDEN):
+        return dict(bewaard)
+    uitkomst = {"ok": False, "huidig": VERSION, "nieuw": "", "nieuwer": False,
+                "wat": "", "datum": "", "adres": VERSIE_ADRES, "fout": ""}
+    try:
+        gegevens = _haal_json(VERSIE_ADRES, limiet=limiet)
+        if isinstance(gegevens, dict):
+            uitkomst["nieuw"] = str(gegevens.get("versie") or "").strip()
+            uitkomst["wat"] = _kort(str(gegevens.get("wat") or ""), 200)
+            uitkomst["datum"] = str(gegevens.get("datum") or "").strip()
+            uitkomst["ok"] = bool(uitkomst["nieuw"])
+            uitkomst["nieuwer"] = bool(uitkomst["nieuw"]) and versie_is_nieuwer(uitkomst["nieuw"])
+    except Exception as fout:
+        uitkomst["fout"] = f"{type(fout).__name__}: {fout}"
+    VERSIE_CACHE["tijd"] = nu
+    VERSIE_CACHE["uitkomst"] = uitkomst
+    return dict(uitkomst)
+
+
+def versie_waken() -> None:
+    """Bij het starten en daarna elk uur kijken of er iets nieuwers is."""
+    while True:
+        try:
+            controleer_versie(nieuw_opnieuw=True)
+        except Exception:
+            pass
+        time.sleep(VERSIE_CACHE_SECONDEN)
+
+
+def _versie_melding() -> str:
+    """Een teken achter de versie op de statuspagina als er iets nieuwers klaarstaat."""
+    uitkomst = VERSIE_CACHE.get("uitkomst") or {}
+    if not uitkomst.get("nieuwer"):
+        return ""
+    return (f' <span class="nieuw">nieuw: {uitkomst.get("nieuw")}</span>'
+            f' <span class="grijs">— werk bij met deploy/proxmox/update-from-github.sh</span>')
 
 for d in (MODELS_DIR, BLOBS_DIR, MANIFESTS_DIR):
     d.mkdir(parents=True, exist_ok=True)
@@ -20877,6 +20963,8 @@ class Handler(BaseHTTPRequestHandler):
             "dt{color:var(--muted);font-size:13px}dd{margin:0}"
             ".tabel .naam{font-family:var(--mono);color:var(--accent-d);font-weight:600}"
             ".grijs{color:var(--muted2)}"
+"span.nieuw{background:#e8f8f0;border:1px solid #bfe8d5;color:#059669;"
+"border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}"
             "details summary{cursor:pointer;color:var(--accent-d);font-weight:600;"
             "padding:2px 0 10px}"
             ".namen{display:flex;flex-wrap:wrap;gap:6px}"
@@ -20905,7 +20993,7 @@ class Handler(BaseHTTPRequestHandler):
             "</header><main>"
             "<div class=\"kaart\"><div class=\"kaart-kop\"><h2>Status</h2></div>"
             "<div class=\"kaart-body\"><dl>"
-            f"<dt>Versie</dt><dd>{VERSION}</dd>"
+            f"<dt>Versie</dt><dd>{VERSION}{_versie_melding()}</dd>"
             "<dt>Toestand</dt><dd class=\"ok\">in bedrijf</dd>"
             f"<dt>Engine</dt><dd><code>{ENGINE}</code></dd>"
             f"<dt>Contextvenster</dt><dd>{CTX:,} tokens</dd>"
@@ -21106,6 +21194,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(gereedschap_zoek(self._vraag("q") or self._vraag("vraag")))
         if path == "/api/nieuws":
             return self._json(gereedschap_nieuws())
+        if path == "/api/versie":
+            opnieuw = (self._vraag("opnieuw") or "").lower() in ("1", "ja", "true", "yes")
+            return self._json(controleer_versie(nieuw_opnieuw=opnieuw))
         if path == "/api/tijd":
             return self._json(gereedschap_tijd())
         if path.startswith("/api/"):
@@ -21694,6 +21785,9 @@ def _ruim_achterblijvers_op() -> int:
 def cmd_serve(_a):
     opgeruimd = _ruim_achterblijvers_op()
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
+    # Eenmalig kijken of er een nieuwere versie is; daarna elk uur. Op de achtergrond,
+    # zodat het starten niet op het netwerk wacht.
+    threading.Thread(target=versie_waken, daemon=True).start()
     print(f"wllm {VERSION} — engine: {ENGINE}")
     print(f"  Ollama-API : http://{HOST}:{PORT}/api/...")
     print(f"  OpenAI-API : http://{HOST}:{PORT}/v1/...")

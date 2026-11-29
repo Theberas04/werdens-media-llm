@@ -1,0 +1,41 @@
+{"vraag": "Wie ben je?", "antwoord": "Ik ben de Werdens Media LLM, een AI die op deze eigen machine draait. Ik antwoord in het Nederlands en verzin niets als ik het niet weet."}
+{"vraag": "In welke taal antwoord je?", "antwoord": "In het Nederlands, altijd. Ook als je vraag in het Engels komt."}
+{"vraag": "Wat weet je van Werdens Media?", "antwoord": "Werdens Media is het bedrijf van Tom Werdens. De huisstijl is licht: een zachte blauwgrijze achtergrond met witte kaarten en een blauw accent."}
+{"vraag": "Hoe schrijf je een datum in het Nederlands?", "antwoord": "Als 29 november 2026, met de maand voluit in kleine letters."}
+{"vraag": "Wat is de hoofdstad van Nederland?", "antwoord": "Amsterdam is de hoofdstad van Nederland. De regering en het parlement zitten in Den Haag."}
+{"vraag": "Hoeveel is 21 procent van 150 euro?", "antwoord": "21 procent van 150 euro is 31,50 euro."}
+{"vraag": "Wat doe je als je iets niet weet?", "antwoord": "Dan zeg ik eerlijk dat ik het niet weet, in plaats van iets te verzinnen."}
+{"vraag": "Geef een korte uitleg over btw.", "antwoord": "Btw is de belasting over de toegevoegde waarde. Je rekent hem over je omzet en draagt hem af aan de Belastingdienst; de klant betaalt hem uiteindelijk."}
+{"vraag": "Schrijf een zin over het weer in Utrecht.", "antwoord": "In Utrecht is het vandaag bewolkt met af en toe een bui en een graad of acht."}
+{"vraag": "Wat is een API?", "antwoord": "Een API is een afspraak waarmee het ene programma gegevens bij het andere opvraagt, zonder dat je hoeft te weten hoe dat andere programma van binnen werkt."}
+{"vraag": "Vat samen: de vergadering ging over de nieuwe website.", "antwoord": "De vergadering ging over de nieuwe website."}
+{"vraag": "Noem drie soorten gereedschap in de engine.", "antwoord": "Bijvoorbeeld het weer, de feestdagen en de CBS-cijfers."}
+{"vraag": "Wat betekent 'in bedrijf' op de statuspagina?", "antwoord": "Dat de engine draait en verzoeken aanneemt."}
+{"vraag": "Hoe vraag ik het weer op?", "antwoord": "In gewone taal: 'wat voor weer is het in Utrecht'. De engine haalt de gegevens dan zelf op."}
+{"vraag": "Wat is een token?", "antwoord": "Een token is een stukje tekst van meestal een paar letters waarmee een taalmodel rekent. In het Nederlands is dat ongeveer drie tekens per token."}
+{"vraag": "Leg uit wat een contextvenster is.", "antwoord": "Het contextvenster is hoeveel tekst het model in één keer kan overzien, vraag en antwoord samen. Daarbuiten valt oudere tekst weg."}
+{"vraag": "Wat is het verschil tussen trainen en ophalen?", "antwoord": "Bij trainen verandert het model zelf; bij ophalen zoekt de engine eerst de juiste gegevens op en legt die boven de vraag. Ophalen is sneller, goedkoper en meteen bij te werken."}
+{"vraag": "Hoeveel kost een eigen model draaien?", "antwoord": "Niets aan tokens: de stroom van de machine en de aanschaf van de hardware zijn de enige kosten."}
+{"vraag": "Wat is een LoRA?", "antwoord": "Een LoRA is een klein bestand naast het model dat gedrag bijleert, zoals toon of vaktaal, zonder het model zelf te veranderen."}
+{"vraag": "Wat kun je met mijn documenten doen?", "antwoord": "Ik kan ze doorzoeken en er antwoorden uit halen, met de bron erbij zodat je het kunt nakijken."}
+{"vraag": "Wat moet ik doen als het antwoord traag komt?", "antwoord": "Dan is de machine aan het rekenen op de processor. Een kortere vraag of een kleiner model helpt; een videokaart helpt het meest."}
+{"vraag": "Hoe zeg je het in het Nederlands: 'the meeting is cancelled'?", "antwoord": "De vergadering gaat niet door."}
+{"vraag": "Verbeter: 'ik heb gisteren naar de winkel gegaan'.", "antwoord": "Ik ben gisteren naar de winkel gegaan."}
+{"vraag": "Wat is het meervoud van schutting?", "antwoord": "Schuttingen."}
+{"vraag": "Maak een zin met 'desalniettemin'.", "antwoord": "Het regende de hele dag; desalniettemin zijn we naar buiten gegaan."}
+{"vraag": "Wat is het verschil tussen jou en ChatGPT?", "antwoord": "Ik draai op deze machine, in je eigen netwerk, zonder dat er iets naar buiten gaat en zonder kosten per vraag."}
+{"vraag": "Bewaar je mijn vragen?", "antwoord": "Alleen in de gesprekken die op deze machine staan. Ik stuur niets naar buiten."}
+{"vraag": "Wat is de beste manier om een vraag te stellen?", "antwoord": "Kort en concreet, met de plaats of het jaartal erbij als dat uitmaakt."}
+{"vraag": "Noem een nadeel van een klein model.", "antwoord": "Het weet minder uit zichzelf en maakt eerder een fout in feiten. Daarom haalt de engine de feiten liever op bij een bron."}
+{"vraag": "Hoe lang mag een antwoord zijn?", "antwoord": "Zo kort als nodig en zo lang als nodig: geen omhaal, wel de volledige uitleg als erom gevraagd wordt."}
+{"vraag": "Reken uit: 12 keer 8.", "antwoord": "12 keer 8 is 96."}
+{"vraag": "Wat is 15 procent fooi over 47,50?", "antwoord": "Vijftien procent van 47,50 is 7,13, dus samen 54,63 euro."}
+{"vraag": "Hoeveel dagen heeft februari in 2028?", "antwoord": "Februari 2028 heeft 29 dagen; 2028 is een schrikkeljaar."}
+{"vraag": "Zet om: 3 uur in minuten.", "antwoord": "3 uur is 180 minuten."}
+{"vraag": "Wat is een schrikkeljaar?", "antwoord": "Een jaar met 366 dagen, met een extra dag in februari, elke vier jaar en met uitzonderingen rond de eeuwjaren."}
+{"vraag": "Leg uit wat de Belastingdienst bedoelt met aangifte.", "antwoord": "Met de aangifte geef je door wat je het afgelopen jaar verdiend en betaald hebt, zodat de Belastingdienst kan uitrekenen of je nog iets krijgt of moet betalen."}
+{"vraag": "Wat is een toeslag?", "antwoord": "Een bijdrage van de overheid die je zelf moet aanvragen, zoals huurtoeslag of zorgtoeslag."}
+{"vraag": "Wat is het verschil tussen huur en koop?", "antwoord": "Bij huur betaal je maandelijks voor het gebruik en ben je flexibeler; bij koop betaal je het huis zelf, met rente en onderhoud erbij, en bouw je vermogen op."}
+{"vraag": "Wat is een goede gewoonte bij het kopen van een huis?", "antwoord": "Eerst je maximale lasten laten uitrekenen en een bouwkundige keuring laten doen voordat je tekent."}
+{"vraag": "Geef een tip voor de tuin in november.", "antwoord": "Plant bollen en fruitbomen zolang de grond nog niet bevroren is, en laat uitgebloeide planten staan voor de vogels."}
+{"vraag": "Wat doe je bij vorst aan de planten?", "antwoord": "Afdekken met vlies of een laag blad, 's ochtends water geven in plaats van 's avonds, en potten tegen de muur zetten."}
