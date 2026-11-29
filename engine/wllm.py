@@ -18772,6 +18772,7 @@ def sleutel_pagina() -> str:
 
 # Welke route bij welk gereedschap hoort: (/api/<naam>?q=...)
 GEREEDSCHAP_ROUTES = {
+    "naslag": (gereedschap_wiki, "q"),
     "weer_openweather": (gereedschap_weer_openweather, "plaats"),
     "nieuws_newsapi": (gereedschap_nieuws_newsapi, "q"),
     "film_tmdb": (gereedschap_film_tmdb, "q"),
