@@ -26,3 +26,7 @@ __pycache__/
 # omgeving
 .env
 config.env
+
+# De sleutels voor betaalde bronnen: nooit in de repo.
+engine/sleutels.json
+sleutels.json

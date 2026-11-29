@@ -18196,8 +18196,590 @@ def _zonder_accent(tekst: str) -> str:
     return "".join(teken for teken in kaal if not unicodedata.combining(teken)).lower()
 
 
+# ---- V. sleutels voor betaalde bronnen
+#
+# De engine werkt zonder één sleutel: alles wat hij standaard doet, komt van
+# bronnen die niets vragen. Wil je meer -- voetbalstanden, filminformatie,
+# aandelenkoersen -- dan vraag je daar een eigen sleutel voor aan en vul je die
+# in op de sleutelpagina. De sleutels staan in één bestand naast de engine, met
+# de rechten 0600 (alleen de gebruiker van de dienst). Ze komen nooit in een
+# antwoord, een logregel of een pagina terecht: de pagina laat alleen zien dát
+# er een sleutel staat.
+#
+# Zonder sleutel geven deze gereedschappen een eerlijke melding in plaats van
+# een half antwoord; ze staan dus nooit in de weg.
+
+SLEUTEL_BESTAND = os.environ.get("WLLM_SLEUTELS") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "sleutels.json"
+)
+
+# Wat je per sleutel krijgt, waar je hem haalt en welk gereedschap hem gebruikt.
+SLEUTEL_LIJST: dict[str, dict[str, str]] = {
+    "openweather": {
+        "naam": "OpenWeatherMap — het weer",
+        "bron": "api.openweathermap.org",
+        "uitleg": "Actueel weer en de verwachting per dag, ook voor buitenlandse "
+                  "plaatsen. Gratis tot duizend verzoeken per dag.",
+        "waar": "https://home.openweathermap.org/users/sign_up",
+        "gereedschap": "weer uitgebreid",
+    },
+    "newsapi": {
+        "naam": "NewsAPI — het nieuws",
+        "bron": "newsapi.org",
+        "uitleg": "Koppen zoeken over alle kranten, ook van langer geleden. "
+                  "Gratis tot honderd verzoeken per dag.",
+        "waar": "https://newsapi.org/register",
+        "gereedschap": "nieuws zoeken",
+    },
+    "tmdb": {
+        "naam": "The Movie Database — films en series",
+        "bron": "api.themoviedb.org",
+        "uitleg": "Waar een film of serie over gaat, wie erin speelt, wanneer hij "
+                  "uitkwam. Gratis.",
+        "waar": "https://www.themoviedb.org/settings/api",
+        "gereedschap": "film informatie",
+    },
+    "alphavantage": {
+        "naam": "Alpha Vantage — aandelen en beurs",
+        "bron": "alphavantage.co",
+        "uitleg": "Beurskoersen van bedrijven wereldwijd. Gratis tot "
+                  "vijfentwintig verzoeken per dag.",
+        "waar": "https://www.alphavantage.co/support/#api-key",
+        "gereedschap": "beurskoers",
+    },
+    "finnhub": {
+        "naam": "Finnhub — koersen",
+        "bron": "finnhub.io",
+        "uitleg": "Actuele koersen van aandelen, valuta en crypto. Gratis tot "
+                  "zestig verzoeken per minuut.",
+        "waar": "https://finnhub.io/register",
+        "gereedschap": "koers finnhub",
+    },
+    "unsplash": {
+        "naam": "Unsplash — foto's",
+        "bron": "api.unsplash.com",
+        "uitleg": "Vrij te gebruiken foto's zoeken, met de naam van de maker "
+                  "erbij. Gratis tot vijftig verzoeken per uur.",
+        "waar": "https://unsplash.com/developers",
+        "gereedschap": "foto zoeken",
+    },
+    "football": {
+        "naam": "football-data.org — voetbalstanden",
+        "bron": "api.football-data.org",
+        "uitleg": "Standen en uitslagen van de grote competities (Eredivisie, "
+                  "Premier League, Bundesliga en meer). Gratis tot tien "
+                  "verzoeken per minuut.",
+        "waar": "https://www.football-data.org/client/register",
+        "gereedschap": "voetbalstand",
+    },
+    "aviationstack": {
+        "naam": "Aviationstack — vluchten",
+        "bron": "aviationstack.com",
+        "uitleg": "Waar een vlucht nu is, met vertraging en verwachte "
+                  "aankomsttijd. Gratis tot honderd verzoeken per maand.",
+        "waar": "https://aviationstack.com/signup/free",
+        "gereedschap": "vluchtstatus",
+    },
+}
+
+
+def _sleutel_map() -> dict:
+    """Lees het sleutelbestand. Ontbreekt het, dan is er nog geen sleutel."""
+    try:
+        with open(SLEUTEL_BESTAND, encoding="utf-8") as bestand:
+            gegevens = json.load(bestand)
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if not isinstance(gegevens, dict):
+        return {}
+    return {str(k): str(v) for k, v in gegevens.items() if isinstance(v, str)}
+
+
+def sleutel_van(naam: str) -> str:
+    """De sleutel voor deze bron, of een lege tekst als er nog geen is."""
+    return _sleutel_map().get(naam, "").strip()
+
+
+def sleutel_bewaar(naam: str, waarde: str) -> None:
+    """Bewaar één sleutel, in een bestand dat alleen de dienst mag lezen."""
+    if naam not in SLEUTEL_LIJST:
+        raise ValueError(f"onbekende sleutel: {naam}")
+    gegevens = _sleutel_map()
+    waarde = (waarde or "").strip()
+    if waarde:
+        gegevens[naam] = waarde
+    else:
+        gegevens.pop(naam, None)
+    map_ = os.path.dirname(SLEUTEL_BESTAND)
+    if map_ and not os.path.isdir(map_):
+        os.makedirs(map_, exist_ok=True)
+    tijdelijk = SLEUTEL_BESTAND + ".nieuw"
+    with open(tijdelijk, "w", encoding="utf-8") as bestand:
+        json.dump(gegevens, bestand, ensure_ascii=False, indent=1)
+    os.chmod(tijdelijk, 0o600)
+    os.replace(tijdelijk, SLEUTEL_BESTAND)
+
+
+def sleutel_status() -> list[dict]:
+    """Voor de pagina: per sleutel of hij ingevuld is -- nooit de sleutel zelf."""
+    gegevens = _sleutel_map()
+    uitkomst = []
+    for naam, beschrijving in SLEUTEL_LIJST.items():
+        waarde = gegevens.get(naam, "")
+        uitkomst.append({
+            "id": naam,
+            "naam": beschrijving["naam"],
+            "bron": beschrijving["bron"],
+            "uitleg": beschrijving["uitleg"],
+            "waar": beschrijving["waar"],
+            "gereedschap": beschrijving["gereedschap"],
+            "ingevuld": bool(waarde),
+            "lengte": len(waarde),
+        })
+    return uitkomst
+
+
+def _sleutel_nodig(naam: str, gereedschap: str) -> dict | None:
+    """De eerlijke melding als er nog geen sleutel is."""
+    if sleutel_van(naam):
+        return None
+    beschrijving = SLEUTEL_LIJST[naam]
+    return {
+        "naam": gereedschap,
+        "bron": beschrijving["bron"],
+        "tekst": "",
+        "fout": (f"voor '{gereedschap}' is een eigen sleutel nodig. Vraag er een "
+                 f"aan bij {beschrijving['waar']} en vul hem in op /sleutels; "
+                 f"daarna werkt dit gereedschap meteen."),
+    }
+
+
+def _sleutel_fout(gereedschap: str, bron: str, fout: Exception) -> dict:
+    """Een foutmelding zonder dat de sleutel er ooit in terechtkomt."""
+    tekst = str(fout)
+    for naam in SLEUTEL_LIJST:
+        waarde = sleutel_van(naam)
+        if waarde:
+            tekst = tekst.replace(waarde, "***")
+    return {"naam": gereedschap, "bron": bron, "tekst": "", "fout": tekst[:200]}
+
+
+# -- het weer (OpenWeatherMap) ------------------------------------------------
+
+def gereedschap_weer_openweather(argument: str) -> dict:
+    """Actueel weer en verwachting via OpenWeatherMap (eigen sleutel)."""
+    naam = "weer uitgebreid"
+    mis = _sleutel_nodig("openweather", naam)
+    if mis:
+        return mis
+    plaats = _plaats_uit(argument) or (argument or "").strip() or GEREEDSCHAP_PLAATS
+    if not plaats:
+        return {"naam": naam, "bron": "api.openweathermap.org", "tekst": "",
+                "fout": "noem een plaats, bijvoorbeeld 'weer in Utrecht'"}
+    sleutel_ = sleutel_van("openweather")
+    try:
+        punt = _plek_volledig(plaats)
+    except Exception:
+        return {"naam": naam, "bron": "api.openweathermap.org", "tekst": "",
+                "fout": f"ik kon '{plaats}' niet vinden"}
+    lat, lon = punt["breedte"], punt["lengte"]
+    try:
+        gegevens = _haal_json(
+            "https://api.openweathermap.org/data/2.5/weather?"
+            f"lat={lat}&lon={lon}&units=metric&lang=nl&appid={sleutel_}")
+    except Exception as fout:
+        return _sleutel_fout(naam, "api.openweathermap.org", fout)
+    hoofd = gegevens.get("main") or {}
+    weer = (gegevens.get("weather") or [{}])[0]
+    wind = gegevens.get("wind") or {}
+    regels = [
+        f"In {gegevens.get('name') or plaats}: {weer.get('description') or '?'}, "
+        f"{_getal(hoofd.get('temp'))} °C (gevoel {_getal(hoofd.get('feels_like'))} °C).",
+        f"Vochtigheid {hoofd.get('humidity')}%, wind {_getal(wind.get('speed'))} m/s.",
+    ]
+    try:
+        verwachting = _haal_json(
+            "https://api.openweathermap.org/data/2.5/forecast?"
+            f"lat={lat}&lon={lon}&units=metric&lang=nl&cnt=8&appid={sleutel_}")
+        per_dag: dict = {}
+        for blok in verwachting.get("list") or []:
+            dag = str(blok.get("dt_txt") or "")[:10]
+            temperatuur = (blok.get("main") or {}).get("temp")
+            if dag and isinstance(temperatuur, (int, float)):
+                per_dag.setdefault(dag, []).append(float(temperatuur))
+        if per_dag:
+            regels.append("Verwachting: " + "; ".join(
+                f"{_dag_label(dag)} {min(w):.0f}-{max(w):.0f} °C"
+                for dag, w in list(per_dag.items())[:4]))
+    except Exception:
+        pass
+    return {"naam": naam, "bron": "api.openweathermap.org",
+            "tekst": " ".join(regels), "fout": ""}
+
+
+# -- nieuws zoeken (NewsAPI) --------------------------------------------------
+
+def gereedschap_nieuws_newsapi(argument: str) -> dict:
+    """Nieuws zoeken over alle kranten (NewsAPI, eigen sleutel)."""
+    naam = "nieuws zoeken"
+    mis = _sleutel_nodig("newsapi", naam)
+    if mis:
+        return mis
+    onderwerp = _onderwerp_uit(argument) or (argument or "").strip()
+    if not onderwerp:
+        return {"naam": naam, "bron": "newsapi.org", "tekst": "",
+                "fout": "noem een onderwerp, bijvoorbeeld 'nieuws over de formatie'"}
+    adres = ("https://newsapi.org/v2/everything?language=nl&sortBy=publishedAt"
+             f"&pageSize=6&q={urllib.parse.quote(onderwerp)}")
+    try:
+        gegevens = _haal_json(adres, koppen={"X-Api-Key": sleutel_van("newsapi")})
+    except Exception as fout:
+        return _sleutel_fout(naam, "newsapi.org", fout)
+    artikelen = gegevens.get("articles") or []
+    if not artikelen:
+        return {"naam": naam, "bron": "newsapi.org", "tekst": "",
+                "fout": f"geen berichten gevonden over '{onderwerp}'"}
+    regels = [f"Over '{onderwerp}' ({gegevens.get('totalResults', '?')} berichten):"]
+    for stuk in artikelen[:6]:
+        titel = _schoon(str(stuk.get("title") or ""))[:110]
+        krant = _schoon(str((stuk.get("source") or {}).get("name") or ""))
+        wanneer = str(stuk.get("publishedAt") or "")[:16].replace("T", " ")
+        regels.append(f"- {titel} ({krant}, {wanneer})")
+    return {"naam": naam, "bron": "newsapi.org", "tekst": "\n".join(regels), "fout": ""}
+
+
+# -- films en series (The Movie Database) ------------------------------------
+
+def gereedschap_film_tmdb(argument: str) -> dict:
+    """Waar gaat een film of serie over (The Movie Database, eigen sleutel)."""
+    naam = "film informatie"
+    mis = _sleutel_nodig("tmdb", naam)
+    if mis:
+        return mis
+    titel = _onderwerp_uit(argument) or (argument or "").strip()
+    if not titel:
+        return {"naam": naam, "bron": "api.themoviedb.org", "tekst": "",
+                "fout": "noem een titel, bijvoorbeeld 'waar gaat de film Oppenheimer over'"}
+    adres = ("https://api.themoviedb.org/3/search/multi?language=nl-NL"
+             f"&query={urllib.parse.quote(titel)}")
+    try:
+        gegevens = _haal_json(adres, koppen={
+            "Authorization": "Bearer " + sleutel_van("tmdb"),
+            "Accept": "application/json"})
+    except Exception as fout:
+        return _sleutel_fout(naam, "api.themoviedb.org", fout)
+    treffers = [t for t in (gegevens.get("results") or [])
+                if t.get("media_type") in ("movie", "tv")]
+    if not treffers:
+        return {"naam": naam, "bron": "api.themoviedb.org", "tekst": "",
+                "fout": f"ik kon '{titel}' niet vinden"}
+    eerste = treffers[0]
+    soort = "serie" if eerste.get("media_type") == "tv" else "film"
+    datum = eerste.get("release_date") or eerste.get("first_air_date") or ""
+    regels = [
+        f"{eerste.get('title') or eerste.get('name')} ({soort}, {datum[:4] or '?'}), "
+        f"waardering {eerste.get('vote_average', '?')} van 10.",
+        _schoon(str(eerste.get("overview") or "")) or "Geen beschrijving beschikbaar.",
+    ]
+    return {"naam": naam, "bron": "api.themoviedb.org", "tekst": " ".join(regels), "fout": ""}
+
+
+# -- beurskoers (Alpha Vantage) ----------------------------------------------
+
+def gereedschap_aandeel_alphavantage(argument: str) -> dict:
+    """De beurskoers van een aandeel (Alpha Vantage, eigen sleutel)."""
+    naam = "beurskoers"
+    mis = _sleutel_nodig("alphavantage", naam)
+    if mis:
+        return mis
+    kern = (_onderwerp_uit(argument) or argument or "").upper()
+    treffer = re.search(r"\b([A-Z]{1,5})\b", kern)
+    if not treffer:
+        return {"naam": naam, "bron": "alphavantage.co", "tekst": "",
+                "fout": "noem het beurssymbool, bijvoorbeeld 'beurskoers van IBM'"}
+    symbool = treffer.group(1)
+    adres = ("https://www.alphavantage.co/query?function=GLOBAL_QUOTE"
+             f"&symbol={urllib.parse.quote(symbool)}&apikey={sleutel_van('alphavantage')}")
+    try:
+        gegevens = _haal_json(adres)
+    except Exception as fout:
+        return _sleutel_fout(naam, "alphavantage.co", fout)
+    koers = gegevens.get("Global Quote") or {}
+    if not koers:
+        return {"naam": naam, "bron": "alphavantage.co", "tekst": "",
+                "fout": f"geen koers gevonden voor '{symbool}'"}
+    return {"naam": naam, "bron": "alphavantage.co", "tekst": (
+        f"{koers.get('01. symbol')}: {koers.get('05. price')} "
+        f"({koers.get('09. change')}, {koers.get('10. change percent')}) "
+        f"op {koers.get('07. latest trading day')}."), "fout": ""}
+
+
+# -- koers via Finnhub --------------------------------------------------------
+
+def gereedschap_koers_finnhub(argument: str) -> dict:
+    """Een actuele koers via Finnhub (eigen sleutel)."""
+    naam = "koers finnhub"
+    mis = _sleutel_nodig("finnhub", naam)
+    if mis:
+        return mis
+    kern = (_onderwerp_uit(argument) or argument or "").strip()
+    treffer = re.search(r"\b([A-Za-z]{1,6})\b", kern)
+    if not treffer:
+        return {"naam": naam, "bron": "finnhub.io", "tekst": "",
+                "fout": "noem een symbool, bijvoorbeeld 'koers van AAPL'"}
+    symbool = treffer.group(1).upper()
+    adres = ("https://finnhub.io/api/v1/quote?"
+             f"symbol={urllib.parse.quote(symbool)}&token={sleutel_van('finnhub')}")
+    try:
+        gegevens = _haal_json(adres)
+    except Exception as fout:
+        return _sleutel_fout(naam, "finnhub.io", fout)
+    if not gegevens or not gegevens.get("c"):
+        return {"naam": naam, "bron": "finnhub.io", "tekst": "",
+                "fout": f"geen koers gevonden voor '{symbool}'"}
+    return {"naam": naam, "bron": "finnhub.io", "tekst": (
+        f"{symbool}: {gegevens.get('c')} (vorige slot {gegevens.get('pc')}, "
+        f"dag {gegevens.get('d')} / {gegevens.get('dp')}%)"), "fout": ""}
+
+
+# -- foto's zoeken (Unsplash) -------------------------------------------------
+
+def gereedschap_foto_unsplash(argument: str) -> dict:
+    """Vrij te gebruiken foto's zoeken (Unsplash, eigen sleutel)."""
+    naam = "foto zoeken"
+    mis = _sleutel_nodig("unsplash", naam)
+    if mis:
+        return mis
+    onderwerp = _onderwerp_uit(argument) or (argument or "").strip()
+    if not onderwerp:
+        return {"naam": naam, "bron": "api.unsplash.com", "tekst": "",
+                "fout": "noem een onderwerp, bijvoorbeeld 'foto van een molen'"}
+    adres = ("https://api.unsplash.com/search/photos?per_page=5&orientation=landscape"
+             f"&query={urllib.parse.quote(onderwerp)}")
+    try:
+        gegevens = _haal_json(adres, koppen={
+            "Authorization": "Client-ID " + sleutel_van("unsplash"),
+            "Accept": "application/json"})
+    except Exception as fout:
+        return _sleutel_fout(naam, "api.unsplash.com", fout)
+    foto_s = gegevens.get("results") or []
+    if not foto_s:
+        return {"naam": naam, "bron": "api.unsplash.com", "tekst": "",
+                "fout": f"geen foto's gevonden voor '{onderwerp}'"}
+    regels = [f"Foto's bij '{onderwerp}':"]
+    for foto in foto_s[:5]:
+        maker = _schoon(str((foto.get("user") or {}).get("name") or ""))
+        regels.append(f"- {_schoon(str(foto.get('alt_description') or onderwerp))[:90]} "
+                      f"(foto {maker}) {(foto.get('links') or {}).get('html', '')}")
+    return {"naam": naam, "bron": "api.unsplash.com", "tekst": "\n".join(regels), "fout": ""}
+
+
+# -- voetbalstanden (football-data.org) --------------------------------------
+
+def gereedschap_voetbalstand(argument: str) -> dict:
+    """De stand van een voetbalcompetitie (football-data.org, eigen sleutel).
+
+    Gemeten op 29 november 2026: de standen-endpoint geeft zonder sleutel 403,
+    dus dit gereedschap vraagt er netjes een.
+    """
+    naam = "voetbalstand"
+    mis = _sleutel_nodig("football", naam)
+    if mis:
+        return mis
+    tekst_invoer = (argument or "").lower()
+    competities = {
+        "eredivisie": "DED", "duitsland": "BL1", "bundesliga": "BL1",
+        "engeland": "PL", "premier league": "PL", "spanje": "PD",
+        "la liga": "PD", "italie": "SA", "serie a": "SA", "frankrijk": "FL1",
+        "champions league": "CL", "belgie": "BJL", "portugal": "PPL",
+        "nederland": "DED",
+    }
+    code = ""
+    for woord, waarde in competities.items():
+        if woord in tekst_invoer:
+            code = waarde
+            break
+    if not code:
+        return {"naam": naam, "bron": "api.football-data.org", "tekst": "",
+                "fout": "noem een competitie, bijvoorbeeld 'stand van de eredivisie'"}
+    adres = f"https://api.football-data.org/v4/competitions/{code}/standings"
+    koppen = {"Accept": "application/json"}
+    if sleutel_van("football"):
+        koppen["X-Auth-Token"] = sleutel_van("football")
+    try:
+        gegevens = _haal_json(adres, koppen=koppen)
+    except Exception as fout:
+        return _sleutel_fout(naam, "api.football-data.org", fout)
+    standen = ((gegevens.get("standings") or [{}])[0]).get("table") or []
+    if not standen:
+        return {"naam": naam, "bron": "api.football-data.org", "tekst": "",
+                "fout": f"geen stand gevonden voor '{code}'"}
+    regels = [f"Stand ({gegevens.get('competition', {}).get('name') or code}):"]
+    for rij in standen[:10]:
+        team = (rij.get("team") or {})
+        regels.append(f"{rij.get('position')}. {team.get('shortName') or team.get('name')} — "
+                      f"{rij.get('points')} punten uit {rij.get('playedGames')} "
+                      f"(doelsaldo {rij.get('goalDifference')})")
+    return {"naam": naam, "bron": "api.football-data.org", "tekst": "\n".join(regels), "fout": ""}
+
+
+# -- vluchtstatus (Aviationstack) --------------------------------------------
+
+def gereedschap_vluchtstatus(argument: str) -> dict:
+    """Waar is een vlucht (Aviationstack, eigen sleutel)."""
+    naam = "vluchtstatus"
+    mis = _sleutel_nodig("aviationstack", naam)
+    if mis:
+        return mis
+    treffer = re.search(r"\b([A-Z]{2}\s?\d{1,4})\b", (argument or "").upper())
+    if not treffer:
+        return {"naam": naam, "bron": "aviationstack.com", "tekst": "",
+                "fout": "noem het vluchtnummer, bijvoorbeeld 'waar is vlucht KL1234'"}
+    nummer = treffer.group(1).replace(" ", "")
+    adres = ("http://api.aviationstack.com/v1/flights?"
+             f"access_key={sleutel_van('aviationstack')}&flight_iata={urllib.parse.quote(nummer)}")
+    try:
+        gegevens = _haal_json(adres)
+    except Exception as fout:
+        return _sleutel_fout(naam, "aviationstack.com", fout)
+    vluchten = gegevens.get("data") or []
+    if not vluchten:
+        return {"naam": naam, "bron": "aviationstack.com", "tekst": "",
+                "fout": f"geen gegevens voor vlucht {nummer}"}
+    vlucht = vluchten[0]
+    vertrek = vlucht.get("departure") or {}
+    aankomst = vlucht.get("arrival") or {}
+    return {"naam": naam, "bron": "aviationstack.com", "tekst": (
+        f"{((vlucht.get('flight') or {}).get('iata')) or nummer} "
+        f"({(vlucht.get('airline') or {}).get('name') or '?'}): "
+        f"van {vertrek.get('airport') or '?'} naar {aankomst.get('airport') or '?'}. "
+        f"Vertrek {vertrek.get('scheduled') or '?'} (vertraging {vertrek.get('delay') or 0} min), "
+        f"aankomst {aankomst.get('scheduled') or '?'}. "
+        f"Status: {vlucht.get('flight_status') or '?'}."), "fout": ""}
+
+
+# Welke vraag bij welk sleutelgereedschap hoort. Staat er een sleutel, dan gaat
+# dat gereedschap vóór de sleutelvrije bron van hetzelfde onderwerp.
+SLEUTEL_VOORKEUR: list = [
+    ("weer_openweather", "openweather",
+     r"\bweer\b|temperatuur|graden|regen|warm|koud|voorspelling|verwachting"),
+    ("voetbalstand", "football", r"\bvoetbalstand\b|stand van de|eredivisie|klassement"),
+]
+
+# Trefwoorden voor de sleutelgereedschappen die je met naam vraagt.
+SLEUTEL_TREFWOORDEN: list = [
+    ("weer_openweather", r"\bopenweather\b"),
+    ("nieuws_newsapi", r"\bnewsapi\b"),
+    ("film_tmdb", r"\btmdb\b"),
+    ("aandeel_alphavantage", r"\balphavantage\b"),
+    ("koers_finnhub", r"\bfinnhub\b"),
+    ("foto_unsplash", r"\bunsplash\b"),
+    ("voetbalstand", r"\bvoetbalstand\b|stand van de eredivisie\b"),
+    ("vluchtstatus", r"\baviationstack\b"),
+]
+
+SLEUTEL_PAGINA = """<!doctype html><html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sleutels · Werdens Media LLM</title>
+<style>__HUISSTIJL__
+main{padding:22px 26px 40px;display:grid;gap:16px;max-width:1120px}
+.pil{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;border:1px solid var(--line2)}
+.pil.ok{color:var(--ok);background:#e8f8f0;border-color:#bfe8d5}
+.pil.grijs{color:var(--muted);background:var(--pane3)}
+.rij{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+input{flex:1;min-width:240px;height:var(--hoogte);border:1px solid var(--line2);
+border-radius:var(--r-klein);padding:0 12px;font:inherit;background:var(--pane)}
+.uitslag{font-size:13px;color:var(--muted)}
+.kaart-kop{display:flex;justify-content:space-between;align-items:center;gap:12px}
+p{margin:6px 0;font-size:14px}
+</style></head><body>
+<header class="kop"><div class="merk">
+<span class="logo"><img src="/merk.png" alt="Werdens Media" onerror="this.style.display='none'"></span>
+<div><div class="naam">Werdens Media LLM</div>
+<div class="sub">Sleutels voor betaalde bronnen</div></div></div>
+<div class="kop-rechts"><a class="knop" href="/">Status</a>
+<a class="knop" href="/chat">Chatten</a></div></header><main>
+<div class="kaart"><div class="kaart-kop"><h2>Waarvoor dit is</h2></div>
+<div class="kaart-body">
+<p>De engine werkt zonder één sleutel: alles wat hij standaard doet, komt van bronnen
+die niets vragen. Wil je meer — voetbalstanden, filminformatie, aandelenkoersen —
+vraag dan bij de bron hieronder een sleutel aan en plak hem in het vak. Daarna werkt
+dat gereedschap meteen.</p>
+<p class="grijs">De sleutels worden bewaard in één bestand naast de engine
+(<code>sleutels.json</code>) dat alleen de gebruiker van de dienst mag lezen. Ze komen
+nooit in een antwoord, een logregel of deze pagina terecht: hier staat alleen dát er
+een sleutel is, niet welke.</p></div></div>
+__KAARTEN__
+</main><footer>Werdens Media LLM · eigen code, alle rechten voorbehouden ·
+gebruikte onderdelen van derden houden hun eigen licentie</footer>
+<script>
+function meld(id, tekst){ document.getElementById('u-'+id).textContent = tekst; }
+function stuur(id, lichaam, knop){
+  knop.disabled = true; meld(id, 'bezig...');
+  fetch('/api/sleutels', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(lichaam)})
+    .then(function(r){ return r.json(); })
+    .then(function(d){ knop.disabled = false;
+      meld(id, d.ok ? 'bewaard — herlaad de pagina om de stand te zien'
+                    : ('mislukt: ' + (d.fout || ''))); })
+    .catch(function(){ knop.disabled = false; meld(id, 'mislukt'); });
+}
+document.querySelectorAll('[data-bewaar]').forEach(function(knop){
+  knop.addEventListener('click', function(){
+    var id = knop.getAttribute('data-bewaar');
+    var veld = document.getElementById('v-'+id);
+    if (!veld.value.trim()) { meld(id, 'vul eerst een sleutel in'); return; }
+    stuur(id, {id:id, waarde:veld.value.trim()}, knop);
+    veld.value = '';
+  });});
+document.querySelectorAll('[data-wis]').forEach(function(knop){
+  knop.addEventListener('click', function(){
+    var id = knop.getAttribute('data-wis');
+    stuur(id, {id:id, verwijder:true}, knop);
+  });});
+</script></body></html>"""
+
+
+def sleutel_pagina() -> str:
+    """De sleutelpagina: per bron invullen, nooit de sleutel terug laten zien."""
+    kaarten = []
+    for rij in sleutel_status():
+        if rij["ingevuld"]:
+            badge = '<span class="pil ok">ingevuld</span>'
+            voorbeeld = (f"ingevuld ({rij['lengte']} tekens) — "
+                         f"plak een nieuwe om te vervangen")
+        else:
+            badge = '<span class="pil grijs">nog geen sleutel</span>'
+            voorbeeld = "plak hier je sleutel"
+        kaarten.append(
+            '<div class="kaart"><div class="kaart-kop">'
+            f"<h2>{rij['naam']}</h2>{badge}</div>"
+            '<div class="kaart-body">'
+            f"<p>{rij['uitleg']}</p>"
+            f'<p class="grijs">Sleutel aanvragen: <a href="{rij["waar"]}" target="_blank" '
+            f'rel="noopener">{rij["waar"]}</a><br>Gereedschap in de engine: '
+            f'<code>{rij["gereedschap"]}</code> · bron: <code>{rij["bron"]}</code></p>'
+            '<div class="rij">'
+            f'<input type="password" id="v-{rij["id"]}" placeholder="{voorbeeld}" '
+            'autocomplete="off" spellcheck="false">'
+            f'<button class="knop primair" data-bewaar="{rij["id"]}">Bewaren</button>'
+            f'<button class="knop" data-wis="{rij["id"]}">Wissen</button>'
+            f'<span class="uitslag" id="u-{rij["id"]}"></span>'
+            "</div></div></div>")
+    return SLEUTEL_PAGINA.replace("__HUISSTIJL__", HUISSTIJL).replace(
+        "__KAARTEN__", "".join(kaarten))
+
+
 # Welke route bij welk gereedschap hoort: (/api/<naam>?q=...)
 GEREEDSCHAP_ROUTES = {
+    "weer_openweather": (gereedschap_weer_openweather, "plaats"),
+    "nieuws_newsapi": (gereedschap_nieuws_newsapi, "q"),
+    "film_tmdb": (gereedschap_film_tmdb, "q"),
+    "aandeel_alphavantage": (gereedschap_aandeel_alphavantage, "q"),
+    "koers_finnhub": (gereedschap_koers_finnhub, "q"),
+    "foto_unsplash": (gereedschap_foto_unsplash, "q"),
+    "voetbalstand": (gereedschap_voetbalstand, "q"),
+    "vluchtstatus": (gereedschap_vluchtstatus, "q"),
     "rekenen": (gereedschap_rekenen, "q"),
     "eenheden": (gereedschap_eenheden_tekst, "q"),
     "datum": (gereedschap_datum, "q"),
@@ -18573,6 +19155,14 @@ GEREEDSCHAP_ROUTES = {
 
 
 GEREEDSCHAP_SOORTEN = {
+    "weer_openweather": "weer en verwachting met je eigen OpenWeatherMap-sleutel",
+    "nieuws_newsapi": "nieuws zoeken over alle kranten met je eigen NewsAPI-sleutel",
+    "film_tmdb": "films en series opzoeken met je eigen TMDB-sleutel",
+    "aandeel_alphavantage": "beurskoers van een aandeel met je eigen Alpha Vantage-sleutel",
+    "koers_finnhub": "actuele koers met je eigen Finnhub-sleutel",
+    "foto_unsplash": "vrij te gebruiken foto's met je eigen Unsplash-sleutel",
+    "voetbalstand": "stand van een voetbalcompetitie met je eigen football-data.org-sleutel",
+    "vluchtstatus": "waar een vlucht is met je eigen Aviationstack-sleutel",
     "weer": "actueel weer en verwachting (open-meteo.com)",
     "nieuws": "koppen van het NOS Nieuws",
     "naslag": "samenvatting uit de Nederlandse Wikipedia",
@@ -19548,6 +20138,14 @@ def gereedschap_kies(tekst: str) -> list[tuple[str, str]]:
     if re.search(r"(?:serverstatus|schijfruimte|vrije ruimte op de schijf|servertemperatuur|hoe warm is de server|hoe staat de server ervoor)", laag):
         return [("serverstatus", "")]
 
+    # Staat er een sleutel voor een betaalde bron, dan gaat die vóór de
+    # sleutelvrije bron van hetzelfde onderwerp.
+    for naam, sleutelnaam, patroon in SLEUTEL_VOORKEUR:
+        if sleutel_van(sleutelnaam) and re.search(patroon, laag):
+            return [(naam, tekst)]
+    for naam, patroon in SLEUTEL_TREFWOORDEN:
+        if re.search(patroon, laag):
+            return [(naam, tekst)]
     # de catalogus van drieduizend: een tabelnummer, of een land dat erin staat
     if re.search(r"\bcbs\s+[a-z]\d{4}[a-z]{2}\b|\bcbs\s+\d{5}[a-z]{2}\b|\bcbs-tabel\b", laag):
         return [("catalogus", tekst)]
@@ -20200,6 +20798,7 @@ class Handler(BaseHTTPRequestHandler):
             "<div class=\"sub\">Werdens Media · engine</div></div></div>"
             f"<div class=\"kop-rechts\">"
             "<button class=\"knop\" id=\"herstel\" type=\"button\">Herstel</button>"
+            "<a class=\"knop\" href=\"/sleutels\">Sleutels</a>"
             "<a class=\"knop primair\" href=\"/chat\">Chatten</a>"
             f"<span>poort {PORT} · Ollama- en OpenAI-API</span></div>"
             "</header><main>"
@@ -20364,6 +20963,10 @@ class Handler(BaseHTTPRequestHandler):
             # op. De terugval krijgt nooit een cachekop.
             body, terugval = logo_info()
             return self._png(body, cache="no-store" if terugval else "public, max-age=300")
+        if path in ("/sleutels", "/sleutels/"):
+            return self._html(sleutel_pagina())
+        if path == "/api/sleutels":
+            return self._json({"sleutels": sleutel_status(), "bestand": SLEUTEL_BESTAND})
         if path in ("/chat", "/chat/"):
             return self._html(CHAT_PAGINA.replace("__HUISSTIJL__", HUISSTIJL))
         if path in ("/api/version", "/version"):
@@ -20485,6 +21088,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self._chat()
             if path == "/api/generate":
                 return self._generate()
+            if path == "/api/sleutels":
+                gegevens = self._body()
+                naam = str(gegevens.get("id") or "")
+                if naam not in SLEUTEL_LIJST:
+                    return self._json({"ok": False, "fout": "onbekende sleutel"}, 400)
+                try:
+                    if gegevens.get("verwijder"):
+                        sleutel_bewaar(naam, "")
+                    else:
+                        sleutel_bewaar(naam, str(gegevens.get("waarde") or ""))
+                except Exception as fout:  # noqa: BLE001
+                    return self._json({"ok": False, "fout": str(fout)[:120]}, 500)
+                return self._json({"ok": True, "ingevuld": bool(sleutel_van(naam))})
             if path in ("/api/embed", "/api/embeddings"):
                 return self._embed(path)
             if path == "/v1/chat/completions":
