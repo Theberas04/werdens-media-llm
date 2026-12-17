@@ -728,6 +728,12 @@ medialaag werken en zijn getest op een CPU-only machine (4 vCPU, 7,6 GB, geen
 GPU). De drie lagen draaien als aparte diensten. Beeldgeneratie en video staan
 nog open.
 
+## Gerelateerde projecten
+
+Bekeken als inspiratie voor de werkruimtes en de bediening; er is geen code uit dat project overgenomen.
+
+- [open-webui/open-webui](https://github.com/open-webui/open-webui) — zelf-gehoste chat-interface op Ollama en OpenAI-compatibele API's, met werkruimtes en rollen.
+
 ## Licentie
 
 Alle rechten voorbehouden. Dit is eigen code; gebruik, kopiëren of verspreiden
