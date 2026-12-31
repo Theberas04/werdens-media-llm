@@ -728,9 +728,11 @@ medialaag werken en zijn getest op een CPU-only machine (4 vCPU, 7,6 GB, geen
 GPU). De drie lagen draaien als aparte diensten. Beeldgeneratie en video staan
 nog open.
 
-## Gerelateerde projecten
+## Herkomst van onderdelen
 
-Bekeken als inspiratie voor de werkruimtes en de bediening; er is geen code uit dat project overgenomen.
+Dit is eigen werk van Werdens Media; er is geen code, tekst of asset uit andere projecten overgenomen. Genoemd ter vergelijking (niet overgenomen): open-webui/open-webui.
+
+Onderstaande projecten zijn alleen ter vergelijking bekeken en zijn geen overgenomen werk:
 
 - [open-webui/open-webui](https://github.com/open-webui/open-webui) — zelf-gehoste chat-interface op Ollama en OpenAI-compatibele API's, met werkruimtes en rollen.
 
